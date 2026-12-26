@@ -43,7 +43,8 @@ Tested with iOS 27 on 26 December 2026:
 - Waking the screen without unlocking doesn't count: for 30 seconds, all 117 answers said locked.
 - One answer takes about 2 ms over a connection that stays open.
 - After plugging in, the first answer came about 1 second later.
-- With a Bluetooth check as well, the laptop opened about 2.5 s after the iPhone, because the check took 2.3 s. It was dropped for the cable: the certificate already proves which iPhone it is. Without the check, the laptop's part took 0.14 s.
+- With a Bluetooth check as well, the laptop opened about 2.5 s after the iPhone, because the check took 2.3 s. It was dropped for the cable: the certificate already proves which iPhone it is. Without the check, the laptop's part took 0.14–0.15 s in four runs. Noticing the unlock adds up to 0.2 s.
+- Left unlocked for 12 seconds while the laptop was locked, the iPhone didn't open it.
 - Not tested: an iPhone that has been locked for over an hour before it is plugged in. iOS can hold back USB data then, so the laptop may not see it locked first, and would stay locked.
 
 ## What didn't work

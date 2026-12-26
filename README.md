@@ -21,7 +21,8 @@
 </div>
 
 Start a shortcut on your iPhone, look at it, and the laptop opens. In tests on one laptop
-that took about 2.9 seconds.
+that took about 2.9 seconds. With the iPhone on the USB cable there is nothing to start: the
+laptop opens within about 0.4 seconds of the iPhone.
 
 - **Only when you're there.** The laptop checks over Bluetooth that your paired iPhone is
   nearby before it unlocks. Over the cable, the iPhone proves itself with its certificate.
