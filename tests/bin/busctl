@@ -1,0 +1,3 @@
+#!/bin/sh
+for p; do :; done
+[ -f "$FAKE/$p" ] && echo "{\"type\":\"x\",\"data\":$(cat $FAKE/$p)}" || exit 1

@@ -1,0 +1,15 @@
+node_modules/
+__pycache__/
+# made by the tests
+tests/out-*.txt
+tests/*.png
+tests/fake-*/
+tests/state-*/
+tests/ff-*/
+# never commit keys or settings
+config.json
+passkeys.json
+shortcut.json
+local.json
+challenges.json
+enroll.json

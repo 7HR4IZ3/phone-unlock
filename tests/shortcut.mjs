@@ -1,0 +1,45 @@
+import { launch } from './ff.mjs';
+import { spawn, execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { homedir } from 'node:os';
+const app = process.env.PHONE_UNLOCK_APP || import.meta.dirname + '/../src', here = import.meta.dirname;
+const FAKE = mkdtempSync(here + '/fake-'), STATE = mkdtempSync(here + '/state-'), origin = 'http://localhost:18379';
+const env = { ...process.env, FAKE, PHONE_UNLOCK_STATE: STATE, PHONE_UNLOCK_PORT: '18379', PHONE_UNLOCK_LAN_PORT: '28379', PATH: here + '/bin:' + process.env.PATH };
+const set = (k, v) => writeFileSync(`${FAKE}/${k}`, String(v)), locked = () => readFileSync(FAKE + '/locked', 'utf8').trim() === 'true';
+writeFileSync(STATE + '/config.json', JSON.stringify({ origin, bluetoothAddress: 'AA:BB:CC:DD:EE:FF', minRssi: -20 }));
+set('locked', true); set('Paired', true); set('near', '{"near":true,"rssi":-5}');
+const srv = spawn('node', [app + '/server.js'], { env, stdio: 'inherit' }), cli = (...a) => execFileSync('node', [app + '/cli.js', ...a], { env }).toString().trim().split('\n').pop();
+let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log(c ? 'PASS' : 'FAIL', n, c ? '' : x); };
+const call = async (path, body, h = {}) => { const r = await fetch(origin + path, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(body) }); return [r.status, await r.text()]; };
+const U = '/api/shortcut/unlock', R = '/api/shortcut/ready', sleep = ms => new Promise(r => setTimeout(r, ms));
+await sleep(700); const b = await launch(here, 12829);
+try {
+  let r = await call(U, { key: 'x' }); ok('refused before any key exists', r[0] === 403 && locked(), r);
+  const passkeyLink = cli('enroll').split('setup=')[1];
+  r = await call('/api/shortcut/key', { token: passkeyLink }, { origin }); ok('passkey link cannot make a shortcut key', r[0] === 403, r);
+  const link = cli('shortcut');
+  r = await call('/api/register/options', { token: link.split('setup=')[1] }, { origin }); ok('shortcut link cannot add a passkey', r[0] === 403, r);
+  const read = () => b.js("const got = {}; let now; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (v) => { got[now] = v; } } }); for (const x of document.querySelectorAll('[data-copy]')) { now = x.dataset.copy; x.click(); } return [document.querySelector('#steps').hidden, document.querySelector('#text').textContent, got, location.href]");
+  await b.goto(link); await sleep(500); let p = await read(); const key = p[2].key;
+  ok('page shows the steps and has a key', !p[0] && key?.length === 43, p.slice(0, 2)); ok('setup code gone from the address', !p[3].includes('setup'), p[3]);
+  ok('addresses are right', p[2].ready === origin + R && p[2].unlock === origin + U);
+  await b.goto(origin + '/shortcut'); await sleep(400); p = await read(); ok('reloading the page keeps the key', !p[0] && p[2].key === key);
+  await sleep(1600); await b.cmd('WebDriver:SetWindowRect', { width: 450, height: 1500 }); writeFileSync(here + '/shortcut.png', Buffer.from((await b.cmd('WebDriver:TakeScreenshot', { full: true })).value, 'base64'));
+  ok('key is not stored in readable form', !readFileSync(STATE + '/shortcut.json', 'utf8').includes(key));
+  r = await call('/api/shortcut/key', { token: link.split('setup=')[1] }, { origin }); ok('setup link works only once', r[0] === 403, r);
+  r = await call(U, { key: key.slice(0, -1) + (key.endsWith('A') ? 'B' : 'A') }); ok('wrong key refused', r[0] === 403 && locked(), r);
+  for (const k of [undefined, null, 5, '', {}, [key]]) { r = await call(U, { key: k }); if (r[0] !== 403) ok('odd key refused', false, r); }
+  ok('odd keys refused', locked());
+  r = await call(U, { key }, { origin }); ok('refused from a web page', r[0] === 403 && locked(), r);
+  r = await call(R, { key: 'x' }); ok('ready needs the key too', r[0] === 403, r);
+  let t = Date.now(); r = await call(R, { key }); ok('ready answers at once and unlocks nothing', r[1] === 'Ready' && Date.now() - t < 150 && locked(), [r, Date.now() - t]);
+  await sleep(600); t = Date.now(); r = await call(U, { key }); ok(`right key and near: unlocked (${Date.now() - t} ms)`, r[1] === 'Laptop unlocked' && !locked(), r);
+  r = await call(U, { key }); ok('already unlocked is reported', r[1].includes('already'), r);
+  set('locked', true); set('near', '{"near":false}'); await sleep(10100); r = await call(U, { key }); ok('right key but phone away: refused', r[0] === 403 && r[1].includes('isn’t near') && locked(), r);
+  set('near', '{"near":true,"rssi":-5}'); cli('shortcut', 'off'); r = await call(U, { key }); ok('switched off: refused', r[0] === 403 && locked(), r);
+  const again = cli('shortcut').split('setup=')[1]; const k2 = JSON.parse((await call('/api/shortcut/key', { token: again }, { origin }))[1]).key;
+  r = await call(U, { key }); ok('old key stays refused after a new one', r[0] === 403 && locked(), r); r = await call(U, { key: k2 }); ok('new key works', !locked(), r);
+  set('locked', true); cli('revoke'); r = await call(U, { key: k2 }); ok('revoke cancels the key', r[0] === 403 && locked(), r);
+} catch (e) { bad++; console.log('FAIL crashed', e.message); }
+await b.close(); srv.kill(); rmSync(FAKE, { recursive: true }); rmSync(STATE, { recursive: true });
+console.log(bad ? `${bad} FAILED` : 'ALL PASSED'); process.exit(bad ? 1 : 0);

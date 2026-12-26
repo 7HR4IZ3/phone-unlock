@@ -1,0 +1,2 @@
+#!/bin/sh
+if [ "$1" = list ]; then echo '[{"shell_id":"other","pid":1},{"shell_id":"ambxst","pid":2}]'; else [ "$*" = "ipc --pid 2 call lockscreen unlock" ] && echo false > $FAKE/locked; fi

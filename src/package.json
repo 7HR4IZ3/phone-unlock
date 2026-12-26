@@ -1,0 +1,13 @@
+{
+  "name": "phone-unlock",
+  "version": "1.0.0",
+  "description": "Unlock the Hyprland lock screen from an iPhone with Face ID, when it is nearby",
+  "scripts": {
+    "test": "bash ../tests/run.sh"
+  },
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@simplewebauthn/server": "14.2.1"
+  }
+}

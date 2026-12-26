@@ -1,0 +1,18 @@
+[Unit]
+Description=Unlock the screen with Face ID on the iPhone
+# Needs Hyprland's environment, and only makes sense inside the desktop session
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/node %h/.local/share/phone-unlock/server.js
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=%h/.local/state/phone-unlock %t
+MemoryMax=300M
+
+[Install]
+WantedBy=graphical-session.target
