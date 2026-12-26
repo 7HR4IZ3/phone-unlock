@@ -1,7 +1,7 @@
 """Notice when the iPhone on the USB cable is unlocked.
 
 Usage: usb.py setup             describe the connected iPhone, once
-       usb.py watch <id> <cert> print {"event": "unlocked"} each time it is unlocked
+       usb.py watch <id> <cert> report each time it is locked or unlocked
 
 Uses the trust ("Trust This Computer?") that the iPhone and this laptop already share.
 The iPhone has to prove that it holds the key of the certificate seen during setup, so
@@ -237,6 +237,8 @@ def watch(serial, certificate):
         report(None)
         if was_locked and not now_locked:
             emit(event="unlocked")
+        elif now_locked and was_locked is False:
+            emit(event="locked")
         elif was_locked is None:
             emit(event="watching", phone="locked" if now_locked else "unlocked")
         was_locked = now_locked

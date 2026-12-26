@@ -27,8 +27,7 @@ const commands = {
     if (arg === 'off') { save('config.json', rest); return console.log('The USB cable can no longer unlock the laptop.'); }
     if (arg !== 'on') return console.log(`Unlocking over USB is ${usb ? 'on' : 'off'}. Change it with: phone-unlock usb on | off`);
     const phone = await connectedPhone();
-    if (!rest.bluetoothAddress) throw new Error('Choose your iPhone first: phone-unlock bluetooth');
-    if (phone.bluetoothAddress !== rest.bluetoothAddress) throw new Error('This is not the iPhone you chose for Bluetooth.');
+    if (rest.bluetoothAddress && phone.bluetoothAddress !== rest.bluetoothAddress) throw new Error('This is not the iPhone you chose for Bluetooth.');
     save('config.json', { ...rest, usb: { id: phone.id, certificate: phone.certificate } });
     console.log(`On for ${phone.name}. While it is plugged in, unlocking it also unlocks the laptop.`);
   },

@@ -2,7 +2,7 @@
 
 ## What protects the laptop
 
-- **The iPhone must be near.** Every way in needs a live Bluetooth connection made with the pairing key.
+- **The iPhone must be near.** Every way in needs a live Bluetooth connection made with the pairing key, or the USB cable.
 - **Each way in needs its own proof:** a passkey, a random 256-bit key, or the certificate of the iPhone on the cable. A passkey works only with this laptop's address.
 - **What the passkey and the fast shortcut send works only once.** The Tailscale shortcut sends its key each time, but inside Tailscale's encrypted connection.
 - **The page and Tailscale shortcut are only reachable from your own Tailscale network.**
@@ -12,7 +12,7 @@
 
 - **Face ID in the shortcuts is checked only on the iPhone.** The laptop can't see it. Someone with the key and the nearby iPhone could skip it. Only the web page proves Face ID to the laptop.
 - **The cable is less strict, so it starts off.** The laptop only sees that the iPhone was unlocked. The iPhone's passcode works as well as Face ID, and unlocking it for any reason opens the laptop. Someone who knows the passcode and has the iPhone can open it.
-- **A copycat on the cable is refused.** The iPhone must prove it holds the key of the certificate seen during setup, and it must be near over Bluetooth too.
+- **A copycat on the cable is refused.** The iPhone must prove it holds the key of the certificate seen during setup. Copying its serial number isn't enough.
 - **The shortcuts contain their keys.** Don't share them.
 - **The fast shortcut's key is stored readable on the laptop,** because the laptop has to work out the same hash. The file can only be read by your user, but anything running as your user can already open the lock screen anyway.
 - **Port 8379 is open on Wi-Fi.** Others on the same network can make the fast shortcut fail for a while, but can't unlock without the key.

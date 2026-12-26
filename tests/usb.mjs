@@ -33,7 +33,7 @@ try {
   await ready(); await replug(); await sleep(1500); set('phone', false); t = await opens(); ok('plugged in while locked, then unlocked: opens', t);
   await ready(); set('drop', ''); await sleep(700); set('phone', false); t = await opens(); ok('a dropped connection is picked up again', t);
   await ready(); for (const v of ['null', '"false"', '0', '""']) { set('phone', v); await sleep(450); } ok('odd answers never open it', locked());
-  await ready(); set('near', '{"near":false}'); set('phone', false); ok('Bluetooth says it is away: stays locked', !await opens()); set('near', '{"near":true,"rssi":-5}');
+  await ready(); set('near', '{"near":false}'); set('phone', false); t = await opens(); ok(`does not wait for Bluetooth (${t} ms)`, t && t < 400); set('near', '{"near":true,"rssi":-5}');
   await ready(); set('identity', 'copycat'); await replug(); await sleep(1300); set('phone', false); ok('a copycat with the same serial number is refused', !await opens());
   set('phone', true); await sleep(400); set('phone', false); ok('and stays refused', !await opens()); set('identity', 'real'); await replug();
   await ready(); r = cli('usb', 'off'); await sleep(400); set('phone', false); ok('off works without a restart', !await opens() && !helpers() && !config().usb && config().minRssi === -30, r);

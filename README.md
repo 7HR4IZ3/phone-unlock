@@ -24,7 +24,7 @@ Start a shortcut on your iPhone, look at it, and the laptop opens. In tests on o
 that took about 2.9 seconds.
 
 - **Only when you're there.** The laptop checks over Bluetooth that your paired iPhone is
-  nearby before it unlocks.
+  nearby before it unlocks. Over the cable, the iPhone proves itself with its certificate.
 - **No account and no server of ours.** Your iPhone talks to your laptop directly, or
   through your own Tailscale network.
 - **Or just use the cable.** With the iPhone plugged in, unlocking it can unlock the laptop
@@ -130,10 +130,11 @@ laptop should stay locked.
 Lock the laptop, then start the shortcut. To reach it quickly, put it on the **Action
 Button**, or on **Back Tap** under Settings → Accessibility → Touch.
 
-With the cable, just unlock the iPhone. It has to have been locked while the laptop was
-locked, so an iPhone that is already unlocked doesn't open it.
+With the cable, just unlock the iPhone, and the laptop opens right after it. It has to have
+been locked while the laptop was locked, so an iPhone that is already unlocked doesn't open
+it.
 
-Each time, you need:
+For the other ways, you need:
 
 - Bluetooth on for both, with the iPhone near the laptop
 - The laptop awake and connected

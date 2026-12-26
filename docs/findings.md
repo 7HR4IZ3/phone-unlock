@@ -43,6 +43,7 @@ Tested with iOS 27 on 26 December 2026:
 - Waking the screen without unlocking doesn't count: for 30 seconds, all 117 answers said locked.
 - One answer takes about 2 ms over a connection that stays open.
 - After plugging in, the first answer came about 1 second later.
+- With a Bluetooth check as well, the laptop opened about 2.5 s after the iPhone, because the check took 2.3 s. It was dropped for the cable: the certificate already proves which iPhone it is. Without the check, the laptop's part took 0.14 s.
 - Not tested: an iPhone that has been locked for over an hour before it is plugged in. iOS can hold back USB data then, so the laptop may not see it locked first, and would stay locked.
 
 ## What didn't work
@@ -72,6 +73,7 @@ A limit of -20 nearly refused an iPhone that was close; accepted runs reached -2
 
 ## Mistakes worth remembering
 
+- **Keeping a check that no longer added anything.** Bluetooth was kept for the cable until the certificate check was in place, and then only made it slower.
 - **Reusing a Bluetooth answer between runs** spoiled the timings and made one run about 0.3 s slower, because the answer ran out during Face ID. A new run now starts a new check if the last one is over 2 seconds old.
 - **Closing "idle" connections in Node** also closes new ones that haven't sent a request yet. Sending `Connection: close` with each answer solved the crowding instead.
 

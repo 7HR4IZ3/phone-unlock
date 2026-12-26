@@ -1,6 +1,6 @@
 # How it works
 
-One small Node.js service runs in the desktop session. Every way in ends the same way: the iPhone proves itself, the laptop checks over Bluetooth that it is near, and then the lock screen opens.
+One small Node.js service runs in the desktop session. The iPhone proves itself, the laptop checks over Bluetooth that it is near, and then the lock screen opens. Only the [USB cable](#the-usb-cable-usbpy) works a little differently.
 
 ```
 iPhone                               Laptop
@@ -34,9 +34,9 @@ A passkey page on the same HTTPS address. A service worker keeps the page on the
 
 A small helper waits for the chosen iPhone to be plugged in. While the laptop's screen is locked, it asks the iPhone five times a second whether it is locked. This uses the trust that you give with "Trust This Computer?", over one encrypted connection that stays open.
 
-When the answer changes from locked to unlocked, the laptop checks Bluetooth and opens. What was seen before counts only on the same plug-in and during the same screen lock. Any other answer, or none, never opens it.
+When the answer changes from locked to unlocked, the laptop opens. There is no Bluetooth check here, because the cable already shows that the iPhone is near, and its certificate shows that it is the right one. What was seen before counts only on the same plug-in and during the same screen lock. Any other answer, or none, never opens it.
 
-`phone-unlock usb on` remembers the iPhone's serial number and certificate, and checks that it is the same iPhone as the one chosen for Bluetooth.
+`phone-unlock usb on` remembers the iPhone's serial number and certificate, and refuses an iPhone other than the one chosen for Bluetooth.
 
 ## The Bluetooth check (`near.py`)
 

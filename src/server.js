@@ -149,7 +149,7 @@ async function unlockIfNear(source, from = opened) {
     throw new Refused(403, NOT_NEAR[nearby.reason]);
   }
   const result = await unlockScreen();
-  console.log(`${source}: ${result} (signal ${nearby.rssi}, bluetooth ${nearby.ms} ms, ${from ? `open to Face ID answer ${answered - from} ms, ` : ''}then ${Date.now() - answered} ms)`);
+  console.log(`${source}: ${result} (signal ${nearby.rssi}, bluetooth ${nearby.ms} ms, open to Face ID answer ${from ? answered - from : '?'} ms, then ${Date.now() - answered} ms)`);
   return result;
 }
 
@@ -279,6 +279,8 @@ localServer.on('error', (e) => console.error(`local shortcut is off: ${e.message
 localServer.listen(LAN_PORT, '0.0.0.0', () => console.log(`local shortcut on port ${LAN_PORT}`));
 
 // The way in over the USB cable. usb.py watches the iPhone and reports when it is unlocked.
+// There is no Bluetooth check here: the cable shows that the iPhone is near, and usb.py has
+// already made it prove with its certificate that it is the right one.
 let usb = null;
 function followUsb() {
   let wanted;
@@ -302,10 +304,12 @@ function followUsb() {
     if (usb !== current) return;
     try {
       const { event, text, phone } = JSON.parse(line);
-      if (event === 'unlocked') await unlockIfNear('usb', null);
-      else console.log(`usb: ${text ?? `watching, the iPhone is ${phone}`}`);
+      if (event === 'unlocked') {
+        const start = Date.now();
+        console.log(`usb: ${await unlockScreen()} (${Date.now() - start} ms after the iPhone)`);
+      } else console.log(`usb: ${text ?? (event === 'locked' ? 'the iPhone was locked' : `watching, the iPhone is ${phone}`)}`);
     } catch (e) {
-      if (!(e instanceof Refused)) console.error(`usb: ${e.message}`);
+      console.error(`usb: ${e.message}`);
     }
   });
 }
