@@ -1,12 +1,14 @@
 // Serves the unlock page on localhost. `tailscale serve` puts HTTPS in front of it.
-import { readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { readFileSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
+import { createInterface } from 'node:readline';
 import {
   generateAuthenticationOptions, generateRegistrationOptions,
   verifyAuthenticationResponse, verifyRegistrationResponse,
 } from '@simplewebauthn/server';
 import { randomBytes } from 'node:crypto';
-import { LAN_PORT, PORT, config, enrollTokenValid, load, localAnswerValid, localUrl, newLocalKey, newShortcutKey, phoneNearby, remove, save, shortcutKeyValid, unlockScreen } from './lib.js';
+import { LAN_PORT, PORT, STATE, config, enrollTokenValid, load, localAnswerValid, localUrl, newLocalKey, newShortcutKey, phoneNearby, remove, save, shortcutKeyValid, unlockScreen, usbScript } from './lib.js';
 
 const { origin } = config();
 if (!origin) throw new Error('No origin in config.json');
@@ -147,7 +149,7 @@ async function unlockIfNear(source, from = opened) {
     throw new Refused(403, NOT_NEAR[nearby.reason]);
   }
   const result = await unlockScreen();
-  console.log(`${source}: ${result} (signal ${nearby.rssi}, bluetooth ${nearby.ms} ms, open to Face ID answer ${from ? answered - from : '?'} ms, then ${Date.now() - answered} ms)`);
+  console.log(`${source}: ${result} (signal ${nearby.rssi}, bluetooth ${nearby.ms} ms, ${from ? `open to Face ID answer ${answered - from} ms, ` : ''}then ${Date.now() - answered} ms)`);
   return result;
 }
 
@@ -275,3 +277,38 @@ localServer.requestTimeout = localServer.headersTimeout = 10_000;
 localServer.maxConnections = 40;
 localServer.on('error', (e) => console.error(`local shortcut is off: ${e.message}`)); // the page still works
 localServer.listen(LAN_PORT, '0.0.0.0', () => console.log(`local shortcut on port ${LAN_PORT}`));
+
+// The way in over the USB cable. usb.py watches the iPhone and reports when it is unlocked.
+let usb = null;
+function followUsb() {
+  let wanted;
+  try { wanted = config().usb; } catch (e) { return console.error(`usb: ${e.message}`); }
+  const key = wanted ? `${wanted.id} ${wanted.certificate}` : null;
+  if (usb?.key === key || (!usb && !key)) return;
+  usb?.child.kill();
+  usb = null;
+  if (!key) return console.log('usb: off');
+  const child = spawn('python3', ['-I', usbScript, 'watch', wanted.id, wanted.certificate], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const current = (usb = { key, child });
+  console.log('usb: on');
+  child.on('error', (e) => console.error(`usb: ${e.message}`));
+  child.on('close', () => {
+    if (usb !== current) return;
+    usb = null;
+    console.error('usb: stopped, starting again');
+    setTimeout(followUsb, 5000);
+  });
+  createInterface({ input: child.stdout }).on('line', async (line) => {
+    if (usb !== current) return;
+    try {
+      const { event, text, phone } = JSON.parse(line);
+      if (event === 'unlocked') await unlockIfNear('usb', null);
+      else console.log(`usb: ${text ?? `watching, the iPhone is ${phone}`}`);
+    } catch (e) {
+      if (!(e instanceof Refused)) console.error(`usb: ${e.message}`);
+    }
+  });
+}
+followUsb();
+// "phone-unlock usb on" and "off" work at once
+watch(STATE, (_, name) => { if (!name || name === 'config.json') followUsb(); });

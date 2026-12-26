@@ -35,6 +35,16 @@ Tailscale doesn't always connect directly on the hotspot, which is why going loc
 - **Local HTTP with a one-time number**, which needs no certificate and never sends the key.
 - **Cancelling Face ID** in the fast shortcut leaves the laptop locked: the unlock request is never sent. This wasn't checked separately for the Tailscale shortcut.
 
+## The USB cable
+
+Tested with iOS 27 on 26 December 2026:
+
+- The iPhone reports `PasswordProtected` as true while locked and false once unlocked.
+- Waking the screen without unlocking doesn't count: for 30 seconds, all 117 answers said locked.
+- One answer takes about 2 ms over a connection that stays open.
+- After plugging in, the first answer came about 1 second later.
+- Not tested: an iPhone that has been locked for over an hour before it is plugged in. iOS can hold back USB data then, so the laptop may not see it locked first, and would stay locked.
+
 ## What didn't work
 
 ### Unlocking with Bluetooth only
@@ -51,6 +61,10 @@ The code is in `experiments/ancs.py`.
 ### BlueZ's own signal strength
 
 It can be an old value left from an earlier scan, and Bluetooth Low Energy scans never saw the iPhone. Don't use it to decide whether the iPhone is near.
+
+### Listening for lock messages over USB
+
+An iPhone may also announce lock changes over USB. The listener stopped when the cable was unplugged during the test, so this wasn't really tried. Asking repeatedly was simple and fast enough.
 
 ### A strict distance limit
 

@@ -32,7 +32,8 @@ export function save(name, value) {
 }
 export const remove = (name) => rmSync(join(STATE, name), { force: true });
 
-// config.json: { origin, bluetoothAddress, minRssi }. Without minRssi, being in range is enough.
+// config.json: { origin, bluetoothAddress, minRssi, usb }. Without minRssi, being in range is
+// enough. usb is { id, certificate } of the iPhone that may unlock by cable, or missing when off.
 export const config = () => load('config.json', {});
 
 // --- one-time setup links, for a passkey or for the shortcut's key ---
@@ -97,6 +98,15 @@ export async function phoneNearby() {
   if (!near) return { near: false, reason: 'not-seen', ms, error };
   if (minRssi !== undefined && (rssi === null || rssi < minRssi)) return { near: false, reason: 'too-far', rssi, ms };
   return { near: true, rssi, ms };
+}
+
+// --- USB: the iPhone on the cable, see usb.py ---
+export const usbScript = fileURLToPath(new URL('usb.py', import.meta.url));
+export async function connectedPhone() {
+  const { stdout } = await run('python3', ['-I', usbScript, 'setup'], { timeout: 20_000 });
+  const phone = JSON.parse(stdout);
+  if (phone.error) throw new Error(phone.error);
+  return phone;
 }
 
 export async function pairedPhones() {

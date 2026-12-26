@@ -27,23 +27,27 @@ that took about 2.9 seconds.
   nearby before it unlocks.
 - **No account and no server of ours.** Your iPhone talks to your laptop directly, or
   through your own Tailscale network.
+- **Or just use the cable.** With the iPhone plugged in, unlocking it can unlock the laptop
+  too.
 - **Your password keeps working.** If anything fails, type it as before.
 
 > [!WARNING]
 > This is a young personal project without an independent security review, and it opens
-> your lock screen. Read [Security](docs/security.md) before you use it. With the shortcuts,
-> Face ID is checked only on the iPhone.
+> your lock screen. Read [Security](docs/security.md) before you use it. Except for the web
+> page, Face ID is checked only on the iPhone.
 
-## Three ways to unlock
+## Four ways to unlock
 
 | | Works over | Taps |
 | --- | --- | --- |
 | **Fast shortcut** | The same Wi-Fi, or your iPhone's hotspot | Start it, then Face ID |
 | **Tailscale shortcut** | Any network | Start it, then Face ID |
 | **Web page with a passkey** | Any network, through Tailscale | Open it, tap Continue, then Face ID |
+| **USB cable** | The cable, no network needed | Unlock the iPhone as usual |
 
 Set up the ones you want. The fast one is best for every day, and the others are good
-backups for networks that stop devices from reaching each other.
+backups for networks that stop devices from reaching each other. The cable suits you if you
+often charge your iPhone from the laptop.
 
 ## Requirements
 
@@ -52,14 +56,15 @@ backups for networks that stop devices from reaching each other.
   [below](#other-lock-screens).
 - Bluetooth (BlueZ), and Wi-Fi for the fast shortcut
 - [Tailscale](https://tailscale.com) on both devices, with HTTPS turned on. The fast
-  shortcut needs it only during setup.
+  shortcut needs it only during setup, and the cable doesn't need it.
 - Node.js 22 or later, Python 3, qrencode, and Avahi for the laptop's `.local` name
+- For the cable: usbmuxd and libimobiledevice
 - An iPhone with Face ID. The shortcuts also need the free **Actions** app.
 
 On Arch Linux:
 
 ```sh
-sudo pacman -S --needed nodejs npm python qrencode bluez bluez-utils avahi tailscale
+sudo pacman -S --needed nodejs npm python qrencode bluez bluez-utils avahi tailscale usbmuxd libimobiledevice
 ```
 
 It has been tested on one CachyOS laptop with one iPhone.
@@ -104,6 +109,17 @@ It has been tested on one CachyOS laptop with one iPhone.
    phone-unlock enroll     # passkey for the web page
    ```
 
+6. To use the cable, plug the iPhone in, unlock it, and run:
+
+   ```sh
+   idevicepair pair        # then tap Trust on the iPhone, and run it once more
+   phone-unlock usb on
+   ```
+
+   > [!NOTE]
+   > From then on, unlocking the iPhone for any reason also opens the laptop while it is
+   > plugged in, and the iPhone's passcode works too, not only Face ID.
+
 **Try it safely:** lock the screen and run it once, then once more and cancel Face ID. The
 laptop should stay locked.
 
@@ -114,11 +130,15 @@ laptop should stay locked.
 Lock the laptop, then start the shortcut. To reach it quickly, put it on the **Action
 Button**, or on **Back Tap** under Settings → Accessibility → Touch.
 
+With the cable, just unlock the iPhone. It has to have been locked while the laptop was
+locked, so an iPhone that is already unlocked doesn't open it.
+
 Each time, you need:
 
 - Bluetooth on for both, with the iPhone near the laptop
 - The laptop awake and connected
-- For the fast shortcut, both on the same Wi-Fi or hotspot. For the others, Tailscale on.
+- For the fast shortcut, both on the same Wi-Fi or hotspot. For the Tailscale shortcut and
+  the web page, Tailscale on.
 
 After a restart, the first login still needs your password: this only opens the lock screen.
 
@@ -131,7 +151,8 @@ After a restart, the first login still needs your password: this only opens the 
 | `phone-unlock range -30` | Sets the weakest signal that counts as near. 0 is strong, and lower is weaker; `off` accepts anything in range |
 | `phone-unlock bluetooth [address]` | Chooses which iPhone has to be near |
 | `phone-unlock local off`, `phone-unlock shortcut off` | Stops that shortcut from unlocking |
-| `phone-unlock revoke` | Removes every passkey and key. **Run this if you lose your iPhone** |
+| `phone-unlock usb on`, `phone-unlock usb off` | Turns unlocking over the cable on or off. It starts off |
+| `phone-unlock revoke` | Removes every passkey and key, and turns the cable off. **Run this if you lose your iPhone** |
 
 ## Troubleshooting
 
@@ -147,6 +168,7 @@ journalctl --user -u phone-unlock -n 30
 | "Move your iPhone closer" | Move it closer, or accept a weaker signal with `phone-unlock range` |
 | The fast shortcut can't connect | Check that both are on the same network, and check the firewall. Public, hotel and office networks often block this: use your hotspot or another way in |
 | "Wrong key" in the fast shortcut | The key and **Contents of URL** must follow each other with nothing in between. Or run `phone-unlock local` and build it again |
+| Nothing happens over the cable | Lock the iPhone and unlock it again. If the log says it doesn't trust the laptop, run `idevicepair pair` |
 
 ## Limits
 

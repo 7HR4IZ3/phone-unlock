@@ -30,6 +30,14 @@ HTTPS through `tailscale serve` to port 8378 on the laptop itself. It sends its 
 
 A passkey page on the same HTTPS address. A service worker keeps the page on the iPhone, and one unused challenge is fetched ahead of time, so the prompt can appear without waiting for the network. iOS always shows a sheet with a Continue button first, and a website can't skip it.
 
+## The USB cable (`usb.py`)
+
+A small helper waits for the chosen iPhone to be plugged in. While the laptop's screen is locked, it asks the iPhone five times a second whether it is locked. This uses the trust that you give with "Trust This Computer?", over one encrypted connection that stays open.
+
+When the answer changes from locked to unlocked, the laptop checks Bluetooth and opens. What was seen before counts only on the same plug-in and during the same screen lock. Any other answer, or none, never opens it.
+
+`phone-unlock usb on` remembers the iPhone's serial number and certificate, and checks that it is the same iPhone as the one chosen for Bluetooth.
+
 ## The Bluetooth check (`near.py`)
 
 It opens a short connection to the iPhone's service directory and requires the connection to be authenticated with the pairing key, so copying the iPhone's address isn't enough. It then takes the middle of five signal readings. On this scale 0 is a good signal and lower is weaker; it isn't dBm. The limit used here is -30.
@@ -48,6 +56,7 @@ The service finds Ambxst's Quickshell process, runs `qs ipc --pid <pid> call loc
 | `src/lib.js` | Settings, keys, Bluetooth and lock screen helpers |
 | `src/cli.js` | The `phone-unlock` command |
 | `src/near.py` | The Bluetooth check |
+| `src/usb.py` | Watches the iPhone on the cable |
 | `src/page.html`, `src/sw.js` | The passkey page |
 | `src/shortcut.html`, `src/local.html` | Step-by-step guides for building the shortcuts |
 | `systemd/phone-unlock.service` | The user service |

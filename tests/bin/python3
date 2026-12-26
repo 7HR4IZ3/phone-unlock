@@ -1,3 +1,5 @@
 #!/bin/sh
+# usb.py talks to fake-usb.py; everything else is the Bluetooth check
+case "$*" in *usb.py*) exec /usr/bin/python3 "$@" ;; esac
 sleep 0.3
 cat $FAKE/near
